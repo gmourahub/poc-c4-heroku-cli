@@ -21,7 +21,10 @@ heroku-cli-architecture/
 │   ├── 04-external-dependencies.md  # As 73 dependências e por que cada uma existe
 │   ├── 05-onboarding.md             # Guia de onboarding / aprendizado (ponto de entrada)
 │   ├── 06-advanced-architecture.md  # Profundidade: oclif, distribuição, segurança, API
-│   └── 07-dev-environment.md        # Ambiente de desenvolvimento (como codar)
+│   ├── 07-dev-environment.md        # Ambiente de desenvolvimento (como codar)
+│   ├── 08-telemetry-deep-dive.md    # Telemetria / observabilidade (deep dive)
+│   ├── 09-config-secrets.md         # Secrets & config management
+│   └── 10-architecture-design.md    # Arquitetura / design (engenharia interessante)
 ├── rfcs/
 │   ├── README.md                    # Índice das RFCs reescritas (proveniência + metodologia)
 │   ├── 000282-cli-design-patterns.md# RFC 000282 (CLI Design Patterns) — via AGENTS.md
@@ -48,6 +51,7 @@ heroku-cli-architecture/
 | Quero profundidade de engenharia | `docs/06-advanced-architecture.md` |
 | Quero entender como funciona a telemetria | `docs/08-telemetry-deep-dive.md` |
 | Quero entender secrets & config management | `docs/09-config-secrets.md` |
+| Quero entender a arquitetura / design | `docs/10-architecture-design.md` |
 | Quero contribuir / desenvolver | `docs/07-dev-environment.md` |
 | Quero ver as RFCs (design) | `rfcs/` (reescritas por engenharia reversa) |
 
