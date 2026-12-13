@@ -20,7 +20,8 @@ heroku-cli-architecture/
 │   ├── 03-key-flows.md              # Flows principais (sequências de execução)
 │   ├── 04-external-dependencies.md  # As 73 dependências e por que cada uma existe
 │   ├── 05-onboarding.md             # Guia de onboarding / aprendizado (ponto de entrada)
-│   └── 06-advanced-architecture.md  # Profundidade: oclif, distribuição, segurança, API
+│   ├── 06-advanced-architecture.md  # Profundidade: oclif, distribuição, segurança, API
+│   └── 07-dev-environment.md        # Ambiente de desenvolvimento (como codar)
 ├── scripts/
 │   └── gen-diagrams.py              # Gerador dos diagramas SVG/HTML (reexecutável)
 └── RE_ENGINEERING_REPORT.md         # Relatório de engenharia reversa original
@@ -37,7 +38,7 @@ heroku-cli-architecture/
 | Quero saber como os comandos funcionam | `docs/03-key-flows.md` |
 | Quero saber por que cada dependência existe | `docs/04-external-dependencies.md` |
 | Quero profundidade de engenharia | `docs/06-advanced-architecture.md` |
-| Quero contribuir / desenvolver | `docs/05-onboarding.md` (§5-15) |
+| Quero contribuir / desenvolver | `docs/07-dev-environment.md` |
 
 ## Nível 1 — Context
 
@@ -90,10 +91,10 @@ Detalhamento em [docs/01-cli-architecture.md](docs/01-cli-architecture.md): tree
 - **Framework**: `@oclif/core` v4.8.4; `src/index.ts` = `export {run} from '@oclif/core'`
 - **Node**: `>= 20` (engines); self-update referencia Node `22.24.0`
 - **Entrypoint**: `bin/run.js` → setup de telemetria → `run(process.argv)`
-- **Comandos**: 40 topics em `src/commands/`, 312 arquivos TS; manifest gerado por `oclif manifest`
+- **Comandos**: 40 topics em `src/commands/`, 360 arquivos TS; manifest gerado por `oclif manifest`
 - **API**: header `application/vnd.heroku+json; version=3` (+ variações `.sdk`, `.filters`, `.pipelines`, `.ci`)
 - **Telemetria**: worker separado (`spawn` + `detached: true` + `unref()`), JSON envelope via stdin, scrubbing de credenciais (`@heroku/js-blanket`), timeout 10s
-- **Testes**: 439 arquivos — 430 unitários, 2 de aceitação, 7 de integração, 1 smoke
+- **Testes**: 431 unitários, 3 de aceitação (incluindo smoke), 7 de integração (468 arquivos TS em `test/` no total)
 - **Distribuição**: npm, deb, tarball, Windows NSIS, brew, macOS `.pkg` (Developer ID); self-update via S3 (`heroku-cli-assets`, xz)
 - **9 plugins oclif embutidos** (help, update, version, search, plugins, commands, not-found, which, warn-if-update-available)
 
