@@ -24,7 +24,11 @@ heroku-cli-architecture/
 │   ├── 07-dev-environment.md        # Ambiente de desenvolvimento (como codar)
 │   ├── 08-telemetry-deep-dive.md    # Telemetria / observabilidade (deep dive)
 │   ├── 09-config-secrets.md         # Secrets & config management
-│   └── 10-architecture-design.md    # Arquitetura / design (engenharia interessante)
+│   ├── 10-architecture-design.md    # Arquitetura / design (engenharia interessante)
+│   ├── 11-repl-mcp.md               # REPL & Servidor MCP (shell interativo + motor do MCP)
+│   ├── 12-pg.md                     # Postgres — src/lib/pg/ (10) + src/commands/pg/ (36)
+│   ├── 13-pipelines.md              # Pipelines — src/lib/pipelines/ (8 + setup/ 9) + src/commands/pipelines/ (14)
+│   └── 14-mcp-server.md             # MCP server — bridge stdio, modo MCP do REPL, RFC e gap
 ├── rfcs/
 │   ├── README.md                    # Índice das RFCs reescritas (proveniência + metodologia)
 │   ├── 000282-cli-design-patterns.md# RFC 000282 (CLI Design Patterns) — via AGENTS.md
@@ -53,6 +57,9 @@ heroku-cli-architecture/
 | Quero entender secrets & config management | `docs/09-config-secrets.md` |
 | Quero entender a arquitetura / design | `docs/10-architecture-design.md` |
 | Quero contribuir / desenvolver | `docs/07-dev-environment.md` |
+| Quero entender Postgres (backups, settings, push/pull, psql) | `docs/12-pg.md` |
+| Quero entender pipelines (create, promote, diff, setup) | `docs/13-pipelines.md` |
+| Quero entender o servidor MCP | `docs/14-mcp-server.md` |
 | Quero ver as RFCs (design) | `rfcs/` (reescritas por engenharia reversa) |
 
 ## Nível 1 — Context
