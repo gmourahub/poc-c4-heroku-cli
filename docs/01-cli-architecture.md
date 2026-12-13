@@ -5,7 +5,7 @@
 O Heroku CLI é um **cliente de linha de comando em TypeScript** que usa o framework **Oclif** (v4) como framework de execução. Ele é distribuído no npm como `heroku` e requer **Node.js ≥ 20**.
 
 - **Entrada principal**: `bin/run.js` → `dist/index.js` → `export {run} from '@oclif/core'`
-- **Estrutura**: `src/commands/` (comandos), `src/lib/` (lógica de negócio), `src/hooks/` (lifecycle), `src/flags/` (flags comuns)
+- **Estrutura**: `src/commands/` (comandos), `src/lib/` (lógica de negócio), `src/hooks/` (lifecycle), `src/types/` (tipos extras)
 
 ## 2. Tree de diretórios
 
@@ -15,8 +15,9 @@ heroku-cli/
 │   └── run.js                 # Entry point (chama dist/index.js)
 ├── src/
 │   ├── index.ts               # export {run} from '@oclif/core'
-│   ├── command.ts             # Classe base Command (estende @oclif/core)
-│   ├── commands/              # 40 topics, 312 arquivos .ts
+│   ├── global.d.ts            # Declarações globais (globalThis.cliTelemetry, etc.)
+│   ├── nls.ts / nls-data.ts   # Internationalization (i18n)
+│   ├── commands/              # 40 dirs de comando (37 topics no package.json), 360 arquivos .ts
 │   │   ├── apps/              # apps:create, apps:list, apps:destroy, etc.
 │   │   ├── auth/              # login, logout, whoami, token
 │   │   ├── addons/            # add-ons: list, configure, destroy, configure
@@ -70,36 +71,33 @@ heroku-cli/
 │   │   │   └── git.ts         # Configura credential helper, executa git
 │   │   ├── analytics-telemetry/  # Configuração de telemetria
 │   │   │   ├── telemetry-config.ts
-│   │   │   └── telemetry-manager.ts
+│   │   │   ├── telemetry-manager.ts
+│   │   │   ├── telemetry-scrubbing.ts
+│   │   │   └── sentry-client.ts
 │   │   ├── config/            # Configuração do CLI
 │   │   ├── pg/                # Postgres helpers
 │   │   ├── redis/             # Redis helpers
 │   │   ├── pipelines/         # Pipeline logic
 │   │   ├── apps/              # App logic
 │   │   ├── releases/          # Release logic
-│   │   └── ...
-│   ├── flags/                 # Flags compartilhadas
-│   │   ├── app.ts
-│   │   ├── org.ts
-│   │   ├── team.ts
-│   │   ├── pipeline.ts
-│   │   ├── index.ts
-│   │   └── ...
+│   │   ├── ci/                # CI (test runs)
+│   │   ├── run/               # heroku run (one-off dyno)
+│   │   ├── local/             # Execução local (Foreman)
+│   │   ├── repl/              # REPL interativo
+│   │   ├── spaces/            # Spaces (apps em cluster)
+│   │   ├── webhooks/          # Webhooks
+│   │   ├── telemetry/         # Telemetria (worker process)
+│   │   ├── lazy-module-loader.ts  # Lazy loading de módulos
+│   │   ├── process-shutdown.ts    # Shutdown limpo de worker
+│   │   ├── confirm-command.ts     # Confirmação de destruição
+│   │   └── utils/             # Utilitários genéricos
 │   ├── types/                 # Tipos TypeScript
 │   │   └── netrc-parser.d.ts
-│   ├── autocomplete.ts        # Autocomplete (bash/zsh)
-│   ├── completions.ts         # Geração de completions
-│   ├── prompter.ts            # Prompts interativos
-│   ├── prompt.ts              # Prompts interativos
-│   ├── mutex.ts               # Mutex para concorrência
-│   ├── request-id.ts          # Tracking de request ID
-│   ├── particleboard-client.ts # Cliente Particleboard (telemetria)
-│   └── file.ts                # Utilitários de arquivo
 ├── test/
 │   ├── unit/                  # Testes unitários (mocha)
 │   ├── acceptance/            # Testes de aceitação
 │   └── integration/           # Testes de integração
-├── docs/                      # 51 arquivos markdown (documentação dos comandos)
+├── docs/                      # 52 arquivos markdown (documentação dos comandos)
 ├── package.json               # v11.15.0, ~73 deps
 └── AGENTS.md                  # Diretrizes de design (RFC 000282)
 ```
@@ -289,10 +287,11 @@ class Git {
 }
 ```
 
-O `configureCredentialHelper` executa:
+O `configureCredentialHelper` executa (somente se o valor atual não for este):
 ```bash
-git config --global credential.helper /path/to/heroku/git-credentials
+git config --global credential.https://git.heroku.com.helper '!heroku git:credentials'
 ```
+O prefixo `!` faz o git tratar a saída do comando como credenciais. `heroku git:credentials` lê o credential store do SO e devolve `protocol`, `host`, `username`, `password`. `eraseCredentials()` executa `git credential reject` para limpar o cache local.
 
 ## 8. Telemetria e observabilidade
 
@@ -309,17 +308,44 @@ prerun hook: collect-and-send-herokulytics.ts
   → Envia ao Herokulytics
 
 postrun hook: send-otel-telemetry.ts
-  → Envia traces OpenTelemetry (OTLP HTTP)
+  → Envia traces OpenTelemetry (OTLP HTTP) via worker process separado
 
 finally hook: send-otel-and-sentry-errors.ts
-  → Envia erros ao Sentry
+  → Envia erros ao Sentry (com scrubbing de credenciais)
 ```
+
+### Worker de telemetria (arquitetura)
+
+O transporte de telemetria roda em um **processo separado**, nunca no processo principal:
+
+1. `send-otel-telemetry.ts` executa `spawn(node, dist/lib/analytics-telemetry/telemetry-worker.js, {detached: true})` e chama `child.unref()` — o CLI sai imediatamente sem esperar o worker.
+2. O worker lê um **JSON envelope** via stdin (comando, duração, exit code, stack, flags).
+3. Dependendo do `_type`:
+   - `herokulytics` → `BackboardHerokulyticsClient`
+   - `error` → reconstrói o `Error` e envia via `BackboardOtelClient` (OTLP HTTP → Honeycomb) + `SentryClient`.
+4. Timeout máximo de 10s. Falhas são silenciosas por design.
+
+**Motivo:** telemetria é I/O de rede — não deve nunca bloquear a experiência do usuário. Se falhar, não afeta o comando.
+
+### Scrubbing de credenciais
+
+Antes de qualquer dado sair do processo:
+
+- `@heroku/js-blanket` aplica padrões de regex para tokens, headers `Authorization`, URLs com `password=`, query strings com `secret`/`token`/`key`, JWTs.
+- `redactHomeDir()` substitui o diretório home por `~` (evita username em stack traces).
+- `scrubErrorText()` limita a 64 KB com margem de 16 KB (não corta credenciais no meio).
+- `scrubStack()` scrubba o message e o stack separadamente.
+
+### Classificação de erros
+
+`error-classification.ts` define o que é "erro esperado" (não é bug do CLI): 4xx da API, comando não encontrado (exit 127), Ctrl+C (SIGINT), login não interativo, Node version incompatível, mensagens do git credential helper. Erros esperados vão só ao Honeycomb; erros inesperados vão ao Honeycomb + Sentry.
 
 ### Bibliotecas de telemetria
 
 - `@opentelemetry/*` — traces, OTLP HTTP exporter
 - `@sentry/node` + `@sentry/opentelemetry` — error tracking
-- `src/particleboard-client.ts` — cliente Particleboard (telemetria interna)
+- `particleboard.heroku.com` — hostname do serviço de telemetria/CI interno da Heroku (WebSocket em `wss://particleboard.heroku.com/socket` para test runs de CI)
+- `@heroku/js-blanket` — scrubbing de credenciais
 
 ## 9. Execução local (`heroku local:run`)
 
@@ -339,6 +365,8 @@ O comando `heroku local:run` executa a aplicação localmente usando o **Procfil
 
 ## 11. Plugins Oclif
 
+9 plugins embutidos (de `oclif.plugins` em `package.json`):
+
 | Plugin | Funcionalidade |
 |---|---|
 | `@oclif/plugin-help` | Comandos de ajuda (`--help`) |
@@ -348,9 +376,12 @@ O comando `heroku local:run` executa a aplicação localmente usando o **Procfil
 | `@oclif/plugin-search` | Busca comandos |
 | `@oclif/plugin-version` | Mostra versão |
 | `@oclif/plugin-warn-if-update-available` | Aviso de atualização disponível |
-| `@oclif/plugin-commands` | Comandos de plugins |
+| `@oclif/plugin-commands` | Lista todos os comandos |
 | `@oclif/plugin-plugins` | Gerenciamento de plugins |
-| `@oclif/table` | Output em tabela |
+
+> `@oclif/table` é uma **dependência** (usado para formatação em tabela), não um plugin.
+>
+> Aliases de plugins externos descontinuados estão em `oclif.aliases` (ex.: `heroku-cli-api` → `api`, `heroku-repo` → `@heroku-cli/plugin-heroku-repo`).
 
 ## 12. Convenções de design (RFC 000282)
 

@@ -1,6 +1,6 @@
 # 04 — Dependências Externas
 
-Análise das 73 dependências do `package.json` (v11.15.0) agrupadas por categoria.
+Análise das 73 dependências (runtime) do `package.json` (v11.15.0), além de 51 devDependencies. Agrupadas por categoria:
 
 ## Bibliotecas do Heroku (`@heroku-cli/*` e `@heroku/*`)
 
@@ -11,9 +11,9 @@ Análise das 73 dependências do `package.json` (v11.15.0) agrupadas por categor
 | `@heroku-cli/util` (heroku-cli-util) | ^10.10.0 | Utilitários: color, config, credential-manager-core, git helpers |
 | `@heroku/http-call` | ^5.5.1 | Cliente HTTP (got/undici wrapper) para requisições |
 | `@heroku/buildpack-registry` | ^1.1.1 | Consulta ao Buildpack Registry |
-| `@heroku/mcp-server` | ^1.2.9 | Servidor MCP (Model Context Protocol) — comando `heroku mcp:serve` |
+| `@heroku/mcp-server` | ^1.2.9 | Servidor MCP (Model Context Protocol) — comando `heroku mcp:start` (stdio) |
 | `@heroku/notifications` | ^1.2.9 | Notificações (email/terminal) |
-| `@heroku/js-blanket` | ^1.5.0 | "Blanket" — wrapper para blanket/segurança |
+| `@heroku/js-blanket` | ^1.5.0 | Scrubbing de credenciais — `Scrubber` + `CREDENTIAL_PATTERNS` usados em `telemetry-scrubbing.ts` e `sentry-client.ts` para remover tokens/credenciais dos dados coletados |
 
 ## Framework Oclif (`@oclif/*`)
 
