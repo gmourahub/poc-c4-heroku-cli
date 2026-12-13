@@ -22,6 +22,14 @@ heroku-cli-architecture/
 │   ├── 05-onboarding.md             # Guia de onboarding / aprendizado (ponto de entrada)
 │   ├── 06-advanced-architecture.md  # Profundidade: oclif, distribuição, segurança, API
 │   └── 07-dev-environment.md        # Ambiente de desenvolvimento (como codar)
+├── rfcs/
+│   ├── README.md                    # Índice das RFCs reescritas (proveniência + metodologia)
+│   ├── 000282-cli-design-patterns.md# RFC 000282 (CLI Design Patterns) — via AGENTS.md
+│   ├── platform-api-client.md       # Client HTTP / API v3 (reconstruída)
+│   ├── authentication-credentials.md# Auth & storage de credenciais (reconstruída)
+│   ├── command-architecture.md      # Arquitetura de comandos oclif (reconstruída)
+│   ├── telemetry-observability.md   # Telemetria / observabilidade (reconstruída)
+│   └── mcp-server.md                # Servidor MCP (reconstruída)
 ├── scripts/
 │   └── gen-diagrams.py              # Gerador dos diagramas SVG/HTML (reexecutável)
 └── RE_ENGINEERING_REPORT.md         # Relatório de engenharia reversa original
@@ -39,6 +47,7 @@ heroku-cli-architecture/
 | Quero saber por que cada dependência existe | `docs/04-external-dependencies.md` |
 | Quero profundidade de engenharia | `docs/06-advanced-architecture.md` |
 | Quero contribuir / desenvolver | `docs/07-dev-environment.md` |
+| Quero ver as RFCs (design) | `rfcs/` (reescritas por engenharia reversa) |
 
 ## Nível 1 — Context
 
@@ -70,7 +79,7 @@ Sistemas externos:
 
 ## Nível 3 — Components (do CLI)
 
-- **Command Layer** — 40 topics, ~312 comandos (`src/commands/`)
+- **Command Layer** — 40 topics, 360 arquivos TS (`src/commands/`)
 - **Oclif Core** — framework de execução (flags, args, help, completion, plugins, hooks)
 - **API Client** — `@heroku-cli/command` (HTTPS + Bearer, API v3 JSON)
 - **Auth & Credentials** — OAuth browser/interactive/SSO + storage por OS (Keychain, Credential Manager, netrc)
