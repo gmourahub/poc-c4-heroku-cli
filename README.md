@@ -47,6 +47,7 @@ heroku-cli-architecture/
 | Quero saber por que cada dependência existe | `docs/04-external-dependencies.md` |
 | Quero profundidade de engenharia | `docs/06-advanced-architecture.md` |
 | Quero entender como funciona a telemetria | `docs/08-telemetry-deep-dive.md` |
+| Quero entender secrets & config management | `docs/09-config-secrets.md` |
 | Quero contribuir / desenvolver | `docs/07-dev-environment.md` |
 | Quero ver as RFCs (design) | `rfcs/` (reescritas por engenharia reversa) |
 
